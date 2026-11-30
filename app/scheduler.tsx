@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type FormEvent,
 } from "react";
 import NextLink from "next/link";
@@ -13,11 +12,7 @@ import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   Check,
-  CheckCheck,
   Copy,
-  Download,
-  Mic,
-  MicOff,
   Plus,
   Sparkles,
   Star,
@@ -25,16 +20,10 @@ import {
   X,
   Clock3,
   Link as LinkIcon,
-  MessageCircle,
 } from "lucide-react";
 import {
-  calendarICS,
-  calendarLinks,
   datesFor,
   dayLabel,
-  levelNames,
-  pickReason,
-  rankTimes,
   slotCount,
   timeLabel,
   type EventConfig,
@@ -42,21 +31,12 @@ import {
   type Level,
   type Pick,
 } from "@/lib/schedule";
+import { useSpeechAvailability } from "@/hooks/use-speech-availability";
+import { EventSetup } from "@/components/event-setup";
+import { AvailabilityEditor } from "@/components/availability-editor";
+import { GroupResults } from "@/components/group-results";
+import { CalendarDialog } from "@/components/calendar-dialog";
 
-type Recognition = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  start: () => void;
-  stop: () => void;
-  onresult: ((e: { results: { transcript: string }[][] }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-};
-type SpeechWindow = Window & {
-  SpeechRecognition?: new () => Recognition;
-  webkitSpeechRecognition?: new () => Recognition;
-};
 const defaultConfig: EventConfig = {
   name: "Study group, finals week",
   startDate: "2026-12-07",
@@ -82,115 +62,6 @@ async function api<T = { saved: boolean }>(
         "The request failed. Please try again.",
     );
   return data as T;
-}
-function Legend() {
-  return (
-    <div className="legend">
-      <span>
-        <i className="level-2" />
-        Free
-      </span>
-      <span>
-        <i className="level-1" />
-        If needed
-      </span>
-      <span>
-        <i className="level-0" />
-        Busy
-      </span>
-    </div>
-  );
-}
-function AvailabilityGrid({
-  config,
-  slots,
-  onChange,
-  people,
-  onInspect,
-  selected,
-  disabled = false,
-}: {
-  config: EventConfig;
-  slots?: Level[];
-  onChange?: (index: number) => void;
-  people?: GroupEvent["people"];
-  onInspect?: (index: number) => void;
-  selected?: number | null;
-  disabled?: boolean;
-}) {
-  const days = datesFor(config),
-    perDay = (config.endMinute - config.startMinute) / 30;
-  return (
-    <div className="grid-scroll">
-      <div
-        className="availability-grid"
-        style={{
-          gridTemplateColumns: `62px repeat(${days.length}, minmax(46px, 1fr))`,
-          minWidth: `${62 + days.length * 48}px`,
-        }}
-      >
-        <span className="grid-corner">ET</span>
-        {days.map((date) => (
-          <div className="day-heading" key={date}>
-            <b>{dayLabel(date)}</b>
-            <span>{new Date(date + "T12:00:00Z").getUTCDate()}</span>
-          </div>
-        ))}
-        {Array.from({ length: perDay }, (_, row) => (
-          <div className="grid-row" key={row}>
-            <span className="time-heading">
-              {timeLabel(config.startMinute + row * 30)}
-            </span>
-            {days.map((date, day) => {
-              const index = day * perDay + row;
-              const count =
-                people?.filter((p) => p.slots[index] === 2).length ?? 0;
-              const maybe =
-                people?.filter((p) => p.slots[index] === 1).length ?? 0;
-              const level = slots?.[index] ?? 0;
-              return (
-                <button
-                  type="button"
-                  key={date}
-                  disabled={disabled}
-                  className={`slot ${slots ? `level-${level}` : "heat-slot"} ${selected === index ? "inspected" : ""}`}
-                  style={
-                    people
-                      ? {
-                          background: people.length
-                            ? `color-mix(in srgb, #232D4B ${Math.round(((count + maybe * 0.45) / people.length) * 90)}%, #f0f3f7)`
-                            : "#f0f3f7",
-                          color:
-                            (count + maybe * 0.45) / (people.length || 1) > 0.48
-                              ? "white"
-                              : "#232D4B",
-                        }
-                      : undefined
-                  }
-                  onClick={() =>
-                    onChange ? onChange(index) : onInspect?.(index)
-                  }
-                  aria-label={`${dayLabel(date, true)}, ${timeLabel(config.startMinute + row * 30)} to ${timeLabel(config.startMinute + (row + 1) * 30)} Eastern: ${slots ? levelNames[level] + ". Tap to change." : `${count} free, ${maybe} if needed, ${(people?.length ?? 0) - count - maybe} busy. Show people.`}`}
-                >
-                  {slots ? (
-                    level === 2 ? (
-                      <Check size={18} />
-                    ) : level === 1 ? (
-                      <span className="maybe-mark">~</span>
-                    ) : (
-                      <span className="busy-mark">·</span>
-                    )
-                  ) : (
-                    <span>{people?.length ? count : "·"}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 export default function Scheduler({
@@ -219,27 +90,20 @@ export default function Scheduler({
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const [example, setExample] = useState(false);
-  const micSupported = useSyncExternalStore(
-    (callback) => {
-      window.addEventListener("pageshow", callback);
-      return () => window.removeEventListener("pageshow", callback);
+  const speech = useSpeechAvailability(
+    (spoken) => {
+      setText(
+        (previous) => (previous.trim() ? previous.trim() + ". " : "") + spoken,
+      );
+      setDirty(true);
     },
-    () =>
-      !!(
-        (window as SpeechWindow).SpeechRecognition ||
-        (window as SpeechWindow).webkitSpeechRecognition
-      ),
-    () => false,
+    (message) => setNotice({ text: message, error: true }),
   );
-  const [listening, setListening] = useState(false);
-  const [inspected, setInspected] = useState<number | null>(null);
   const [picked, setPicked] = useState<Pick | null>(null);
   const [manualCopy, setManualCopy] = useState<string | null>(null);
   const [showOrganizer, setShowOrganizer] = useState(false);
   const organizerToken = useRef(""),
     editToken = useRef("");
-  const recognition = useRef<Recognition | null>(null),
-    dialog = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const actionLock = useRef(false);
 
@@ -306,9 +170,6 @@ export default function Scheduler({
         }),
       )
       .finally(() => setLoading(false));
-    return () => {
-      recognition.current?.stop();
-    };
   }, [eventId, load]);
   const hasEvent = !!event;
   useEffect(() => {
@@ -323,9 +184,6 @@ export default function Scheduler({
     }, 10000);
     return () => clearInterval(interval);
   }, [eventId, hasEvent, load]);
-  useEffect(() => {
-    if (picked) dialog.current?.showModal();
-  }, [picked]);
   useEffect(() => {
     const beforeUnload = (e: BeforeUnloadEvent) => {
       if (dirty) e.preventDefault();
@@ -381,48 +239,6 @@ export default function Scheduler({
       });
     });
   }
-  function startMic() {
-    if (listening) {
-      recognition.current?.stop();
-      return;
-    }
-    const Constructor =
-      (window as SpeechWindow).SpeechRecognition ||
-      (window as SpeechWindow).webkitSpeechRecognition;
-    if (!Constructor) return;
-    const r = new Constructor();
-    recognition.current = r;
-    r.lang = "en-US";
-    r.continuous = false;
-    r.interimResults = false;
-    r.onresult = (e) => {
-      const spoken = Array.from(e.results)
-        .map((result) => result[0].transcript)
-        .join(" ");
-      setText((t) => (t.trim() ? t.trim() + ". " : "") + spoken);
-      setDirty(true);
-    };
-    r.onerror = (e) => {
-      setListening(false);
-      setNotice({
-        text:
-          e.error === "not-allowed"
-            ? "Microphone permission was denied. You can type your availability instead."
-            : "The microphone could not hear you. Try again or type your availability.",
-        error: true,
-      });
-    };
-    r.onend = () => setListening(false);
-    try {
-      r.start();
-      setListening(true);
-    } catch {
-      setNotice({
-        text: "The microphone could not start. Type your availability instead.",
-        error: true,
-      });
-    }
-  }
   async function save() {
     if (!name.trim()) {
       setNotice({ text: "Enter your name before saving.", error: true });
@@ -456,22 +272,7 @@ export default function Scheduler({
     typeof window === "undefined"
       ? ""
       : `${window.location.origin}/?event=${eventId}`;
-  const picks = event ? rankTimes(event.config, event.people) : [];
   const days = event ? datesFor(event.config) : [];
-  const inputTimes = Array.from({ length: 49 }, (_, i) => i * 30);
-  function download(pick: Pick) {
-    if (!event) return;
-    const href = URL.createObjectURL(
-      new Blob([calendarICS(event.config, pick, shareURL, eventId)], {
-        type: "text/calendar;charset=utf-8",
-      }),
-    );
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = "hoos-free.ics";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
-  }
 
   return (
     <>
@@ -606,393 +407,60 @@ export default function Scheduler({
               </button>
             </div>
             {tab === "availability" ? (
-              <section
-                id="availability-panel"
-                role="tabpanel"
-                aria-labelledby="availability-tab"
-                className="join-layout"
-              >
-                <div className="describe-panel">
-                  <div className="section-label">
-                    <span className="step">1</span>
-                    <h2>Say when you’re free.</h2>
-                  </div>
-                  <p className="muted">
-                    A sentence is all it takes. We’ll turn it into time slots.
-                  </p>
-                  <label htmlFor="your-name">Your name</label>
-                  <input
-                    id="your-name"
-                    maxLength={40}
-                    value={name}
-                    autoComplete="given-name"
-                    placeholder="What should the group call you?"
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      setDirty(true);
-                    }}
-                  />
-                  <label htmlFor="schedule-text">When can you make it?</label>
-                  <div className="text-box">
-                    <textarea
-                      ref={inputRef}
-                      id="schedule-text"
-                      disabled={!!busy}
-                      value={text}
-                      maxLength={2000}
-                      rows={5}
-                      placeholder="Free after 6 except Tuesday. Maybe Friday, I could make it work."
-                      onChange={(e) => {
-                        setText(e.target.value);
-                        setDirty(true);
-                      }}
-                    />
-                    <div className="text-tools">
-                      <span>
-                        {listening
-                          ? "Listening… tap to stop"
-                          : "Use everyday words. We get it."}
-                      </span>
-                      {micSupported && (
-                        <button
-                          type="button"
-                          className={`mic ${listening ? "listening" : ""}`}
-                          aria-label={
-                            listening
-                              ? "Stop recording"
-                              : "Speak your availability"
-                          }
-                          aria-pressed={listening}
-                          onClick={startMic}
-                        >
-                          {listening ? <MicOff size={20} /> : <Mic size={20} />}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    className="button primary full"
-                    onClick={parse}
-                    disabled={!!busy || listening}
-                  >
-                    <Sparkles size={18} />
-                    {busy === "Reading schedule"
-                      ? "Reading your schedule…"
-                      : "Fill my grid"}
-                  </button>
-                  {!event.aiReady && (
-                    <p className="connection-note">
-                      AI is awaiting its server connection. For now, tap the
-                      grid to add your availability.
-                    </p>
-                  )}
-                  <div className="phrase-tip">
-                    <MessageCircle size={20} />
-                    <div>
-                      <b>“Maybe” has a place, too.</b>
-                      <p>
-                        We mark it <strong>If needed</strong> so the group knows
-                        you have some flexibility.
-                      </p>
-                    </div>
-                  </div>
-                  <p className="privacy-note">
-                    No account needed. Everyone with the event link can see
-                    names and saved availability. AI reads your text only when
-                    you tap “Fill my grid.”
-                  </p>
-                </div>
-                <div className="review-panel">
-                  <div className="section-label">
-                    <span className="step">2</span>
-                    <h2>Check it. Make it yours.</h2>
-                  </div>
-                  <p className="muted">
-                    Tap any slot to cycle: Busy, Free, If needed.
-                  </p>
-                  <Legend />
-                  {summary && (
-                    <div className="interpretation">
-                      <Sparkles size={16} />
-                      <p>{summary}</p>
-                    </div>
-                  )}
-                  {warnings.length > 0 && (
-                    <div className="parse-warnings">
-                      <b>A quick check:</b>
-                      {warnings.map((warning, i) => (
-                        <p key={i}>{warning}</p>
-                      ))}
-                    </div>
-                  )}
-                  <AvailabilityGrid
-                    config={event.config}
-                    slots={slots}
-                    disabled={!!busy}
-                    onChange={(index) => {
-                      setSlots((previous) =>
-                        previous.map((value, i) =>
-                          i === index
-                            ? ({ 0: 2, 2: 1, 1: 0 } as const)[value]
-                            : value,
-                        ),
-                      );
-                      setDirty(true);
-                      setSaved(false);
-                    }}
-                  />
-                  <div className="review-footer">
-                    <span>
-                      <CheckCheck size={17} />
-                      {dirty
-                        ? "Changes not saved yet"
-                        : saved
-                          ? "Your saved availability"
-                          : "Unmentioned times start as Busy"}
-                    </span>
-                    <button
-                      className="button primary"
-                      onClick={save}
-                      disabled={!!busy}
-                    >
-                      {busy === "Saving"
-                        ? "Saving…"
-                        : saved && !dirty
-                          ? "Save again"
-                          : "Save availability"}
-                    </button>
-                  </div>
-                </div>
-              </section>
+              <AvailabilityEditor
+                event={event}
+                draft={{ name, text, slots, summary, warnings, dirty, saved }}
+                busy={busy}
+                micSupported={speech.supported}
+                listening={speech.listening}
+                inputRef={inputRef}
+                onNameChange={(value) => {
+                  setName(value);
+                  setDirty(true);
+                }}
+                onTextChange={(value) => {
+                  setText(value);
+                  setDirty(true);
+                }}
+                onSlotChange={(index) => {
+                  setSlots((previous) =>
+                    previous.map((value, i) =>
+                      i === index
+                        ? ({ 0: 2, 2: 1, 1: 0 } as const)[value]
+                        : value,
+                    ),
+                  );
+                  setDirty(true);
+                  setSaved(false);
+                }}
+                onMic={speech.toggle}
+                onParse={parse}
+                onSave={save}
+              />
             ) : (
-              <section
-                id="results-panel"
-                role="tabpanel"
-                aria-labelledby="results-tab"
-              >
-                <div className="results-title">
-                  <div>
-                    <h2>The best times to get together.</h2>
-                    <p className="muted">
-                      Every must-have can attend. More Free comes first, then
-                      fewer If needed.
-                    </p>
-                  </div>
-                  <span className="duration-pill">
-                    {event.config.duration} min meeting
-                  </span>
-                </div>
-                {picks.length ? (
-                  <div className="picks">
-                    {picks.map((pick, index) => (
-                      <article
-                        className={`pick-card ${index === 0 ? "best" : ""}`}
-                        key={pick.date + pick.start}
-                      >
-                        <div className="pick-top">
-                          <span>
-                            {index === 0 ? (
-                              <>
-                                <Sparkles size={16} />
-                                Best fit
-                              </>
-                            ) : (
-                              `Another good option`
-                            )}
-                          </span>
-                          <span>{dayLabel(pick.date, true)}</span>
-                        </div>
-                        <h3>
-                          {timeLabel(pick.start)}–{timeLabel(pick.end)}
-                        </h3>
-                        <span className="eastern-label">Eastern Time</span>
-                        <p>{pickReason(pick, event.people)}</p>
-                        <button
-                          className={`button ${index === 0 ? "orange" : "outline"}`}
-                          onClick={() => setPicked(pick)}
-                        >
-                          Pick this time
-                        </button>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="empty-state">
-                    <CalendarDays size={32} />
-                    <h3>
-                      {event.people.length
-                        ? "No shared time just yet."
-                        : "You’re the first one here."}
-                    </h3>
-                    <p>
-                      {event.people.length
-                        ? "No full meeting window fits the must-haves. Ask the group to revisit their availability, or adjust who must attend."
-                        : "Add your availability, then send the link to your group."}
-                    </p>
-                    <button
-                      className="button primary"
-                      onClick={() => setTab("availability")}
-                    >
-                      Add your availability
-                    </button>
-                  </div>
-                )}
-                <div className="results-lower">
-                  <section className="heatmap-panel">
-                    <div className="section-heading">
-                      <div>
-                        <h2>The whole picture.</h2>
-                        <p className="muted">
-                          Darker means more people can make it. Tap for names.
-                        </p>
-                      </div>
-                      <button
-                        className="refresh"
-                        disabled={!!busy}
-                        onClick={() =>
-                          perform("Refreshing", () => load(eventId))
-                        }
-                      >
-                        {busy === "Refreshing" ? "Refreshing…" : "Refresh"}
-                      </button>
-                    </div>
-                    <div className="heat-legend">
-                      <span>Fewer</span>
-                      <i />
-                      <span>More available</span>
-                      <span className="heat-note">Numbers = Free</span>
-                    </div>
-                    <AvailabilityGrid
-                      config={event.config}
-                      people={event.people}
-                      onInspect={setInspected}
-                      selected={inspected}
-                    />
-                    {inspected !== null && (
-                      <div className="slot-details" aria-live="polite">
-                        <div>
-                          <b>
-                            {dayLabel(
-                              days[
-                                Math.floor(
-                                  inspected /
-                                    ((event.config.endMinute -
-                                      event.config.startMinute) /
-                                      30),
-                                )
-                              ],
-                              true,
-                            )}
-                            ,{" "}
-                            {timeLabel(
-                              event.config.startMinute +
-                                (inspected %
-                                  ((event.config.endMinute -
-                                    event.config.startMinute) /
-                                    30)) *
-                                  30,
-                            )}{" "}
-                            ET
-                          </b>
-                          <button
-                            aria-label="Close slot details"
-                            onClick={() => setInspected(null)}
-                          >
-                            <X size={18} />
-                          </button>
-                        </div>
-                        {([2, 1, 0] as Level[]).map((level) => (
-                          <p key={level}>
-                            <span>
-                              <i className={`level-${level}`} />
-                              {levelNames[level]}
-                            </span>
-                            {event.people
-                              .filter((p) => p.slots[inspected] === level)
-                              .map((p) => p.name + (p.starred ? " ★" : ""))
-                              .join(", ") || "Nobody"}
-                          </p>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                  <aside className="people-panel">
-                    <div className="section-heading">
-                      <h2>
-                        The group{" "}
-                        <span className="muted">({event.people.length})</span>
-                      </h2>
-                      <Users size={20} />
-                    </div>
-                    <p className="muted">
-                      {event.organizer
-                        ? "Star anyone who has to be there."
-                        : "Stars mark people who have to be there."}
-                    </p>
-                    <div className="person-list">
-                      {event.people.map((person, index) => (
-                        <div className="person" key={person.id}>
-                          <span className={`avatar avatar-${index % 3}`}>
-                            {person.name.slice(0, 1).toUpperCase()}
-                          </span>
-                          <div>
-                            <b>
-                              {person.name}
-                              {person.id === event.mine && (
-                                <small> (you)</small>
-                              )}
-                            </b>
-                            <span>
-                              {person.starred ? "Must-have" : "Responded"}
-                            </span>
-                          </div>
-                          <button
-                            className={`star-button ${person.starred ? "starred" : ""}`}
-                            disabled={!event.organizer || !!busy}
-                            aria-label={`${person.starred ? "Remove" : "Make"} ${person.name} ${person.starred ? "as a" : "a"} must-have`}
-                            aria-pressed={person.starred}
-                            onClick={() =>
-                              perform("Updating", async () => {
-                                await api(
-                                  `/api/events/${eventId}/responses/${person.id}/star`,
-                                  {
-                                    method: "POST",
-                                    headers: {
-                                      "x-organizer-token":
-                                        organizerToken.current,
-                                    },
-                                    body: JSON.stringify({
-                                      starred: !person.starred,
-                                    }),
-                                  },
-                                );
-                                await load(eventId);
-                              })
-                            }
-                          >
-                            <Star
-                              size={21}
-                              fill={person.starred ? "currentColor" : "none"}
-                            />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="must-have-note">
-                      <Star size={16} />
-                      Picks only include times when every must-have is Free or
-                      If needed.
-                    </p>
-                    <button
-                      className="button outline full"
-                      onClick={() => copy(shareURL)}
-                    >
-                      <Copy size={16} />
-                      Invite more Hoos
-                    </button>
-                  </aside>
-                </div>
-              </section>
+              <GroupResults
+                event={event}
+                busy={busy}
+                onPick={setPicked}
+                onAddAvailability={() => setTab("availability")}
+                onRefresh={() => perform("Refreshing", () => load(eventId))}
+                onInvite={() => copy(shareURL)}
+                onToggleStar={(person) =>
+                  perform("Updating", async () => {
+                    await api(
+                      `/api/events/${eventId}/responses/${person.id}/star`,
+                      {
+                        method: "POST",
+                        headers: {
+                          "x-organizer-token": organizerToken.current,
+                        },
+                        body: JSON.stringify({ starred: !person.starred }),
+                      },
+                    );
+                    await load(eventId);
+                  })
+                }
+              />
             )}
           </>
         ) : eventId ? (
@@ -1007,201 +475,12 @@ export default function Scheduler({
             </button>
           </div>
         ) : (
-          <div className="home-layout">
-            <section className="home-intro">
-              <span className="uva-tag">Made for UVA</span>
-              <h1>
-                Text it your schedule.
-                <br />
-                It finds the time.
-              </h1>
-              <p className="intro-copy">
-                Study group, club meeting, or a plan that finally leaves the
-                group chat. Find your overlap without the back-and-forth.
-              </p>
-              <div className="conversation">
-                <div className="chat-bubble">
-                  “Free after 6 except Tuesday.
-                  <br />
-                  Maybe Friday?”
-                </div>
-                <div className="chat-result">
-                  <span className="spark-icon">
-                    <Sparkles size={20} />
-                  </span>
-                  <div>
-                    <b>Got it. Here’s your week.</b>
-                    <span>You get the final say on every slot.</span>
-                  </div>
-                </div>
-                <div className="mini-week" aria-hidden="true">
-                  {["M", "T", "W", "T", "F"].map((day, d) => (
-                    <div key={d}>
-                      <span>{day}</span>
-                      {[0, 1, 2, 3].map((t) => (
-                        <i
-                          key={t}
-                          className={
-                            d === 1 || t === 0
-                              ? "level-0"
-                              : d === 4
-                                ? "level-1"
-                                : "level-2"
-                          }
-                        >
-                          {d !== 1 &&
-                            t !== 0 &&
-                            (d === 4 ? "~" : <Check size={15} />)}
-                        </i>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="home-benefits">
-                <span>
-                  <Users size={18} />
-                  No accounts
-                </span>
-                <span>
-                  <CheckCheck size={18} />
-                  Always review first
-                </span>
-                <span>
-                  <Clock3 size={18} />
-                  All times Eastern
-                </span>
-              </div>
-            </section>
-            <section className="create-panel">
-              <h2>Get your group together.</h2>
-              <p className="muted">
-                Start an event. Share one link. Find your time.
-              </p>
-              <form onSubmit={create}>
-                <label htmlFor="event-name">What’s the plan?</label>
-                <input
-                  id="event-name"
-                  required
-                  maxLength={100}
-                  value={config.name}
-                  onChange={(e) =>
-                    setConfig({ ...config, name: e.target.value })
-                  }
-                />
-                <div className="field-row">
-                  <div>
-                    <label htmlFor="start-date">First day</label>
-                    <input
-                      id="start-date"
-                      type="date"
-                      required
-                      value={config.startDate}
-                      onChange={(e) =>
-                        setConfig({ ...config, startDate: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="end-date">Last day</label>
-                    <input
-                      id="end-date"
-                      type="date"
-                      required
-                      min={config.startDate}
-                      value={config.endDate}
-                      onChange={(e) =>
-                        setConfig({ ...config, endDate: e.target.value })
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="field-row">
-                  <div>
-                    <label htmlFor="start-time">No earlier than</label>
-                    <select
-                      id="start-time"
-                      value={config.startMinute}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          startMinute: Number(e.target.value),
-                        })
-                      }
-                    >
-                      {inputTimes.slice(0, -1).map((t) => (
-                        <option key={t} value={t}>
-                          {timeLabel(t)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="end-time">No later than</label>
-                    <select
-                      id="end-time"
-                      value={config.endMinute}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          endMinute: Number(e.target.value),
-                        })
-                      }
-                    >
-                      {inputTimes.slice(1).map((t) => (
-                        <option key={t} value={t}>
-                          {t === 1440 ? "Midnight" : timeLabel(t)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <label htmlFor="duration">How long do you need?</label>
-                <select
-                  id="duration"
-                  value={config.duration}
-                  onChange={(e) =>
-                    setConfig({ ...config, duration: Number(e.target.value) })
-                  }
-                >
-                  {[30, 60, 90, 120, 180, 240].map((t) => (
-                    <option key={t} value={t}>
-                      {t < 60
-                        ? "30 minutes"
-                        : `${t / 60} ${t === 60 ? "hour" : "hours"}`}
-                    </option>
-                  ))}
-                </select>
-                <p className="form-note">
-                  <Clock3 size={15} />
-                  Eastern Time · Up to 14 days · 30-minute slots
-                </p>
-                <button
-                  type="submit"
-                  className="button primary full"
-                  disabled={!!busy}
-                >
-                  <Plus size={18} />
-                  {busy === "Creating"
-                    ? "Creating event…"
-                    : "Create event & get link"}
-                </button>
-              </form>
-              <div className="example-option">
-                <span>Want to see it in action?</span>
-                <button
-                  type="button"
-                  disabled={!!busy}
-                  onClick={(e) => {
-                    setConfig(defaultConfig);
-                    void create(e, true);
-                  }}
-                >
-                  Explore an example
-                </button>
-              </div>
-            </section>
-          </div>
+          <EventSetup
+            config={config}
+            setConfig={setConfig}
+            busy={busy}
+            create={create}
+          />
         )}
         <footer>
           <span className="footer-brand">Hoos Free?</span>
@@ -1210,90 +489,15 @@ export default function Scheduler({
         </footer>
       </main>
       {picked && event && (
-        <dialog
-          ref={dialog}
+        <CalendarDialog
+          event={event}
+          picked={picked}
+          shareURL={shareURL}
+          notice={notice}
+          manualCopy={manualCopy}
           onClose={() => setPicked(null)}
-          className="calendar-dialog"
-        >
-          <button
-            className="dialog-close"
-            aria-label="Close calendar options"
-            onClick={() => dialog.current?.close()}
-          >
-            <X size={22} />
-          </button>
-          <span className="picked-check">
-            <Check size={28} />
-          </span>
-          <h2>It’s a plan.</h2>
-          <p className="muted">
-            Add it to your calendar and let the group know.
-          </p>
-          <div className="picked-time">
-            <b>{event.config.name}</b>
-            <span>{dayLabel(picked.date, true)}</span>
-            <strong>
-              {timeLabel(picked.start)}–{timeLabel(picked.end)} ET
-            </strong>
-          </div>
-          <div className="calendar-options">
-            {notice && (
-              <p role="status" className="calendar-copy-note">
-                {notice.text}
-              </p>
-            )}
-            {manualCopy && (
-              <label>
-                Copy this message
-                <textarea
-                  readOnly
-                  value={manualCopy}
-                  onFocus={(e) => e.target.select()}
-                />
-              </label>
-            )}
-            <button
-              className="button primary full"
-              onClick={() => download(picked)}
-            >
-              <Download size={18} />
-              Download .ics
-            </button>
-            <span className="calendar-hint">
-              For Apple Calendar and Outlook
-            </span>
-            <a
-              className="button outline"
-              target="_blank"
-              rel="noopener noreferrer"
-              href={calendarLinks(event.config, picked, shareURL).google}
-            >
-              Add to Google Calendar
-            </a>
-            <a
-              className="button outline"
-              target="_blank"
-              rel="noopener noreferrer"
-              href={calendarLinks(event.config, picked, shareURL).outlook}
-            >
-              Compose in Outlook.com
-            </a>
-            <button
-              className="button orange"
-              onClick={() =>
-                copy(
-                  `Hoos Free? found our time! ${event.config.name}: ${dayLabel(picked.date, true)}, ${timeLabel(picked.start)}–${timeLabel(picked.end)} Eastern Time. ${pickReason(picked, event.people)} Check the plan: ${shareURL}`,
-                )
-              }
-            >
-              <MessageCircle size={18} />
-              Copy group chat message
-            </button>
-          </div>
-          <p className="calendar-hint">
-            Sharing a time doesn’t change anyone’s availability.
-          </p>
-        </dialog>
+          onCopy={copy}
+        />
       )}
       {manualCopy && !picked && (
         <div className="copy-fallback" role="dialog" aria-label="Copy message">
