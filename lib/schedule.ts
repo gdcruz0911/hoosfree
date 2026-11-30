@@ -1,3 +1,6 @@
+import { easternInstant, easternWindow, zone } from "./eastern-time";
+export { easternInstant, zone };
+
 export type Level = 0 | 1 | 2;
 export const levelNames = ["Busy", "If needed", "Free"] as const;
 export type EventConfig = {
@@ -32,7 +35,6 @@ export type Pick = {
   busy: Person[];
   mustFree: number;
 };
-export const zone = "America/New_York";
 
 export function datesFor(config: EventConfig) {
   const days: string[] = [];
@@ -69,6 +71,9 @@ export function rankTimes(config: EventConfig, people: Person[]): Pick[] {
   datesFor(config).forEach((date, day) => {
     for (let slot = 0; slot <= perDay - length; slot++) {
       const index = day * perDay + slot;
+      const start = config.startMinute + slot * 30;
+      const end = config.startMinute + (slot + length) * 30;
+      if (!easternWindow(date, start, end)) continue;
       // Availability must cover the entire meeting, including every half hour.
       const availability = people.map((person) => ({
         person,
@@ -85,8 +90,8 @@ export function rankTimes(config: EventConfig, people: Person[]): Pick[] {
       if (!free.length && !maybe.length) continue;
       candidates.push({
         date,
-        start: config.startMinute + slot * 30,
-        end: config.startMinute + (slot + length) * 30,
+        start,
+        end,
         index,
         free,
         maybe,
@@ -118,39 +123,6 @@ export function pickReason(pick: Pick, people: Person[]) {
         : "all must-haves can attend",
     );
   return parts.join(", ") + ".";
-}
-// Resolve the offset on the actual event date, including daylight saving time.
-export function easternInstant(date: string, minute: number) {
-  const wall = Date.parse(`${date}T00:00:00Z`) + minute * 60_000;
-  let instant = wall;
-  for (let i = 0; i < 3; i++) {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: zone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(new Date(instant));
-    const value = (name: string) =>
-      Number(parts.find((p) => p.type === name)!.value);
-    const asUTC = Date.UTC(
-      value("year"),
-      value("month") - 1,
-      value("day"),
-      value("hour"),
-      value("minute"),
-      value("second"),
-    );
-    const difference = wall - asUTC;
-    if (!difference) return new Date(instant);
-    instant += difference;
-  }
-  throw new Error(
-    "This Eastern time does not exist because of daylight saving time. Choose another slot.",
-  );
 }
 const compactUTC = (date: Date) =>
   date

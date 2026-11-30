@@ -20,7 +20,11 @@ const config: EventConfig = {
   endMinute: 1320,
   duration: 60,
 };
-assert.equal(timeLabel(1440), "12 AM", "A window ending at midnight must not say noon.");
+assert.equal(
+  timeLabel(1440),
+  "12 AM",
+  "A window ending at midnight must not say noon.",
+);
 assert.equal(timeLabel(0), "12 AM");
 assert.equal(timeLabel(720), "12 PM");
 assert.equal(timeLabel(1410), "11:30 PM");
@@ -93,6 +97,29 @@ assert.equal(
   "2027-07-05T23:00:00.000Z",
 );
 assert.throws(() => easternInstant("2027-03-14", 150));
+// A suggested meeting must have unique Eastern endpoints and its stated duration.
+for (const [date, startMinute, endMinute, slots] of [
+  ["2027-03-14", 60, 120, [2, 2]],
+  ["2027-03-14", 120, 180, [2, 2]],
+  ["2027-11-07", 60, 120, [2, 2]],
+  ["2027-11-07", 60, 90, [2]],
+] as const) {
+  const clockChange = {
+    ...config,
+    startDate: date,
+    endDate: date,
+    startMinute,
+    endMinute,
+    duration: endMinute - startMinute,
+  };
+  assert.deepEqual(
+    rankTimes(clockChange, [
+      { id: "a", name: "Alex", starred: true, slots: [...slots] },
+    ]),
+    [],
+    `Do not suggest a skipped, repeated, or stretched Eastern window: ${date} ${startMinute}-${endMinute}`,
+  );
+}
 const pick = rankTimes(config, [person("A", true, 2)])[0];
 const links = calendarLinks(config, pick, "https://example.com/?event=123");
 assert.equal(new URL(links.google).searchParams.get("ctz"), "America/New_York");
@@ -127,6 +154,31 @@ const parsed = validateInterpretation(raw, config);
 assert.deepEqual(parsed.slots.slice(0, 4), [0, 0, 2, 2]);
 assert(parsed.slots.slice(10, 20).every((s) => s === 0));
 assert(parsed.slots.slice(42).every((s) => s === 1));
+const clockParsed = validateInterpretation(
+  {
+    summary: "Free all morning.",
+    warnings: [],
+    days: [
+      {
+        date: "2027-03-14",
+        slots: ["free", "free", "free", "free", "free", "free"],
+      },
+    ],
+  },
+  {
+    ...config,
+    startDate: "2027-03-14",
+    endDate: "2027-03-14",
+    startMinute: 60,
+    endMinute: 240,
+  },
+);
+assert.deepEqual(
+  clockParsed.slots,
+  [2, 0, 0, 0, 2, 2],
+  "AI output cannot make a skipped clock-change slot available.",
+);
+assert(clockParsed.warnings.some((warning) => /clock|daylight/i.test(warning)));
 assert.throws(() =>
   validateInterpretation({ ...raw, days: raw.days.slice(1) }, config),
 );

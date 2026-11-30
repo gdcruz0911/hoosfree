@@ -32,6 +32,7 @@ import {
   type Pick,
 } from "@/lib/schedule";
 import { useSpeechAvailability } from "@/hooks/use-speech-availability";
+import { easternWindow } from "@/lib/eastern-time";
 import { EventSetup } from "@/components/event-setup";
 import { AvailabilityEditor } from "@/components/availability-editor";
 import { GroupResults } from "@/components/group-results";
@@ -137,10 +138,24 @@ export default function Scheduler({
     setEvent(data);
     if (initial) {
       const mine = data.people.find((p) => p.id === data.mine);
-      setSlots(mine?.slots ?? Array(slotCount(data.config)).fill(0));
+      const original: Level[] =
+        mine?.slots ?? Array(slotCount(data.config)).fill(0);
+      const days = datesFor(data.config);
+      const perDay = (data.config.endMinute - data.config.startMinute) / 30;
+      const reviewed = original.map((level, index) => {
+        const start = data.config.startMinute + (index % perDay) * 30;
+        return easternWindow(
+          days[Math.floor(index / perDay)],
+          start,
+          start + 30,
+        )
+          ? level
+          : 0;
+      });
+      setSlots(reviewed);
       setName(mine?.name ?? "");
       setSaved(!!mine);
-      setDirty(false);
+      setDirty(reviewed.some((level, index) => level !== original[index]));
     }
   }, []);
   useEffect(() => {

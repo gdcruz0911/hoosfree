@@ -115,6 +115,33 @@ assert.equal(
   ).status,
   403,
 );
+const clockChange = await request("/api/events", {
+  config: {
+    ...config,
+    startDate: "2027-03-14",
+    endDate: "2027-03-14",
+    startMinute: 60,
+    endMinute: 240,
+  },
+});
+assert.equal(clockChange.status, 201);
+const clockPath = `/api/events/${clockChange.data.id}/responses`;
+const clockResponse = {
+  name: "DST check",
+  editToken: crypto.randomUUID() + crypto.randomUUID(),
+};
+assert.equal(
+  (await request(clockPath, { ...clockResponse, slots: [0, 0, 2, 0, 0, 0] }))
+    .status,
+  400,
+  "The public availability API must reject Free in the skipped 2 AM hour.",
+);
+assert.equal(
+  (await request(clockPath, { ...clockResponse, slots: [2, 0, 0, 0, 2, 2] }))
+    .status,
+  200,
+  "Valid availability around the clock change must remain saveable.",
+);
 console.log(
   "PASS: real HTTP + D1 create/join, concurrent duplicate saves, independent guest reads, edit ownership, organizer authorization, update persistence, invalid input, missing AI key, cross-origin rejection.",
 );

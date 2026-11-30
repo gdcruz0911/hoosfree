@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { datesFor, slotCount, type EventConfig, type Level } from "./schedule";
+import { datesFor, type EventConfig, type Level } from "./schedule";
+import { easternWindow } from "./eastern-time";
 
 const date = z
   .string()
@@ -53,12 +54,25 @@ export function validateInterpretation(raw: unknown, config: EventConfig) {
     )
   )
     throw new Error("The AI returned an incomplete grid. Please try again.");
-  const slots = parsed.days.flatMap((d) =>
-    d.slots.map((s) => ({ busy: 0, if_needed: 1, free: 2 })[s] as Level),
+  let correctedClockChange = false;
+  const slots = parsed.days.flatMap((day) =>
+    day.slots.map((status, row) => {
+      const level = ({ busy: 0, if_needed: 1, free: 2 } as const)[status];
+      const start = config.startMinute + row * 30;
+      if (level !== 0 && !easternWindow(day.date, start, start + 30)) {
+        correctedClockChange = true;
+        return 0 as Level;
+      }
+      return level;
+    }),
   );
-  if (slots.length !== slotCount(config))
-    throw new Error("The grid has the wrong size.");
-  return { slots, summary: parsed.summary, warnings: parsed.warnings };
+  const warnings = correctedClockChange
+    ? [
+        ...parsed.warnings,
+        "Clocks change during this event. Skipped or repeated Eastern times were marked Busy; choose another slot.",
+      ]
+    : parsed.warnings;
+  return { slots, summary: parsed.summary, warnings };
 }
 export function interpretationInstructions(config: EventConfig) {
   const dates = datesFor(config),

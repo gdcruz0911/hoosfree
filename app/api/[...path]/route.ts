@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { easternWindow } from "@/lib/eastern-time";
 import { and, eq, sql } from "drizzle-orm";
 import { z, ZodError } from "zod";
 import { getDb } from "@/db";
@@ -65,14 +66,12 @@ async function handle(request: Request) {
       .parse(body);
     const id = crypto.randomUUID(),
       organizerToken = token();
-    await db
-      .insert(events)
-      .values({
-        id,
-        config: input.config,
-        organizerHash: await hash(organizerToken),
-        createdAt: Date.now(),
-      });
+    await db.insert(events).values({
+      id,
+      config: input.config,
+      organizerHash: await hash(organizerToken),
+      createdAt: Date.now(),
+    });
     if (input.example) {
       const names = ["Alex", "Jordan", "Maya", "Sam", "Riley", "Taylor"];
       await db.insert(responses).values(
@@ -214,6 +213,21 @@ async function handle(request: Request) {
         editToken: z.string().min(64).max(100),
       })
       .parse(body);
+    const days = datesFor(config);
+    const perDay = (config.endMinute - config.startMinute) / 30;
+    if (
+      input.slots.some((level, index) => {
+        const start = config.startMinute + (index % perDay) * 30;
+        return (
+          level !== 0 &&
+          !easternWindow(days[Math.floor(index / perDay)], start, start + 30)
+        );
+      })
+    )
+      throw new HttpError(
+        400,
+        "Skipped or repeated Eastern times cannot be marked available. Check the clock-change slots in your grid.",
+      );
     const editHash = await hash(input.editToken);
     const existing = await db
       .select()

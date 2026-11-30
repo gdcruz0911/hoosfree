@@ -43,6 +43,9 @@ Qualifying windows rank by most Free, then fewest If needed, with chronological 
 The top three windows may overlap because they are the highest-ranked candidates.
 Calendar files encode the Eastern event time as a UTC instant, with the correct offset for the event date.
 Google Calendar receives an explicit America/New_York time zone.
+Skipped or repeated clock-change slots are disabled and explained in the grid.
+The server rejects manual availability in those slots and corrects AI output to Busy with a warning.
+Suggestions always preserve the requested elapsed duration.
 
 Event links are bearer access links to names and availability.
 Separate hashed capability tokens authorize organizer stars and response edits.
