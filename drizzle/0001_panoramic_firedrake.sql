@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `response_per_editor` ON `responses` (`event_id`,`edit_hash`);
