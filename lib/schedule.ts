@@ -45,7 +45,7 @@ export function datesFor(config: EventConfig) {
   return days;
 }
 export function timeLabel(minute: number) {
-  const hour = Math.floor(minute / 60);
+  const hour = Math.floor(minute / 60) % 24;
   return `${hour % 12 || 12}${minute % 60 ? ":30" : ""} ${hour >= 12 ? "PM" : "AM"}`;
 }
 export function dayLabel(date: string, long = false) {

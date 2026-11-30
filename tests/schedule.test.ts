@@ -7,6 +7,7 @@ import {
   rankTimes,
   pickReason,
   slotCount,
+  timeLabel,
   type EventConfig,
   type Person,
 } from "../lib/schedule";
@@ -19,6 +20,10 @@ const config: EventConfig = {
   endMinute: 1320,
   duration: 60,
 };
+assert.equal(timeLabel(1440), "12 AM", "A window ending at midnight must not say noon.");
+assert.equal(timeLabel(0), "12 AM");
+assert.equal(timeLabel(720), "12 PM");
+assert.equal(timeLabel(1410), "11:30 PM");
 assert.equal(slotCount(config), 50);
 assert.equal(datesFor(config).length, 5);
 assert.equal(
