@@ -14,7 +14,6 @@ import {
   Check,
   Copy,
   Plus,
-  Sparkles,
   Users,
   X,
   Clock3,
@@ -77,6 +76,7 @@ export default function Scheduler({
     initialView === "results" ? "results" : "availability",
   );
   const [name, setName] = useState("");
+  const [nameError, setNameError] = useState(false);
   const [text, setText] = useState("");
   const [slots, setSlots] = useState<Level[]>([]);
   const [summary, setSummary] = useState("");
@@ -104,6 +104,13 @@ export default function Scheduler({
     editToken = useRef("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const actionLock = useRef(false);
+  const nextFocus = useRef<"best-times" | "your-name" | null>(null);
+
+  useEffect(() => {
+    if (!nextFocus.current) return;
+    document.getElementById(nextFocus.current)?.focus();
+    nextFocus.current = null;
+  }, [busy, tab]);
 
   async function perform(label: string, work: () => Promise<void>) {
     if (actionLock.current) return;
@@ -246,14 +253,14 @@ export default function Scheduler({
       setDirty(true);
       setSaved(false);
       setNotice({
-        text: "Grid filled. Check every day, fix any slots, then save.",
+        text: "Check the grid before saving. Reading notes are below the grid.",
         error: false,
       });
     });
   }
   async function save() {
     if (!name.trim()) {
-      setNotice({ text: "Enter your name before saving.", error: true });
+      setNameError(true);
       document.getElementById("your-name")?.focus();
       return;
     }
@@ -265,10 +272,7 @@ export default function Scheduler({
       setDirty(false);
       setSaved(true);
       await load(eventId);
-      setNotice({
-        text: "Your availability is saved. The group results are up to date.",
-        error: false,
-      });
+      nextFocus.current = "best-times";
       setTab("results");
     });
   }
@@ -301,7 +305,7 @@ export default function Scheduler({
         </NextLink>
       </header>
       <main>
-        {notice && !picked && (
+        {eventId && notice && !picked && (
           <div
             role={notice.error ? "alert" : "status"}
             className={`notice ${notice.error ? "error" : "success"}`}
@@ -369,16 +373,19 @@ export default function Scheduler({
                 </div>
               </details>
             )}
-            <div className="tabs" role="tablist" aria-label="Event views">
+            <div className="tabs" role="tablist" aria-label="Scheduling steps">
               <button
                 role="tab"
                 aria-selected={tab === "availability"}
                 aria-controls="availability-panel"
                 id="availability-tab"
+                aria-describedby={saved && !dirty ? "availability-complete" : undefined}
                 onClick={() => setTab("availability")}
               >
-                <Sparkles size={18} />
-                Your availability{saved && <Check size={16} />}
+                <span className="step-number" aria-hidden="true">
+                  {saved && !dirty ? <Check size={16} /> : "1"}
+                </span>
+                Your availability
               </button>
               <button
                 role="tab"
@@ -390,21 +397,25 @@ export default function Scheduler({
                   void perform("Refreshing", () => load(eventId));
                 }}
               >
-                <Users size={18} />
+                <span className="step-number" aria-hidden="true">2</span>
                 Group results
-                <span className="count">{event.people.length}</span>
               </button>
             </div>
+            {saved && !dirty && (
+              <span id="availability-complete" className="sr-only">Step complete</span>
+            )}
             {tab === "availability" ? (
               <AvailabilityEditor
                 event={event}
                 draft={{ name, text, slots, summary, warnings, dirty, saved }}
                 busy={busy}
+                nameError={nameError}
                 micSupported={speech.supported}
                 listening={speech.listening}
                 inputRef={inputRef}
                 onNameChange={(value) => {
                   setName(value);
+                  if (value.trim()) setNameError(false);
                   setDirty(true);
                 }}
                 onTextChange={(value) => {
@@ -430,8 +441,15 @@ export default function Scheduler({
               <GroupResults
                 event={event}
                 busy={busy}
-                onPick={setPicked}
-                onAddAvailability={() => setTab("availability")}
+                onPick={(pick) => {
+                  setNotice(null);
+                  setManualCopy(null);
+                  setPicked(pick);
+                }}
+                onAddAvailability={() => {
+                  nextFocus.current = "your-name";
+                  setTab("availability");
+                }}
                 onRefresh={() => perform("Refreshing", () => load(eventId))}
                 onInvite={() => copy(shareURL)}
                 onToggleStar={(person) =>
@@ -469,6 +487,7 @@ export default function Scheduler({
             setConfig={setConfig}
             busy={busy}
             create={create}
+            error={notice?.error ? notice.text : undefined}
           />
         )}
       </main>
@@ -479,7 +498,11 @@ export default function Scheduler({
           shareURL={shareURL}
           notice={notice}
           manualCopy={manualCopy}
-          onClose={() => setPicked(null)}
+          onClose={() => {
+            setPicked(null);
+            setNotice(null);
+            setManualCopy(null);
+          }}
           onCopy={copy}
         />
       )}

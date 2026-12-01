@@ -112,16 +112,23 @@ Visual observations describe the captured pages, and the type descriptions refer
 
 - Use the header for the Hoos Free wordmark and one new-event action.
 - Use an action or object as the page heading, such as “Create an event,” “Review availability,” or “Best times.”
-- Use Georgia for the wordmark, page title, and meeting time previews.
-- Use the system sans-serif for controls, section headings, and schedule grids.
+- Use a clean, friendly utility style with rounded controls and room around each task.
+- Use the system sans-serif throughout, with stronger weight for headings and tabular figures for the time preview.
 - Use UVA navy `#232D4B` for primary actions and the schedule preview, UVA orange `#E57200` for accents and focus, white `#FFFFFF` for working surfaces, and warm paper `#F8F5EF` for the page.
-- Keep availability colors semantic and pair them with symbols or readable labels.
+- Pair availability colors with symbols or readable labels.
+- Show the current step with a filled tab and mark availability complete after saving.
+- Give selected slots a persistent outline and preserve a separate keyboard focus style.
 - Use a common 8px spacing rhythm and fluid gutters.
 - On desktop, use two columns when work benefits from comparison: event form with its live preview, schedule input with its grid, and the group grid with participants.
 - On setup, show the selected start and end time together with their calculated length in the preview.
 - On phones, let the main action come first and keep horizontal scrolling inside the schedule grid.
 - Preserve 44px touch targets and keep the keyboard focus ring visible within scrolling regions.
-- Show one Eastern Time label per view where possible, and keep input examples, privacy information, and error messages only where they affect a decision.
+- Show one Eastern Time label per view where possible.
+- Put persistent labels above fields and use placeholders for examples.
+- Place feedback near the relevant control without moving the main buttons.
+- Explain why a button is disabled and offer an available next step.
+- Use empty states to name the next action and keep explanatory lines under about 60 characters.
+- Place any destructive action away from routine controls.
 - Put the three best times before the group grid and keep the reason for each recommendation visible.
 - Use native disclosure for the organizer link and preserve the native calendar dialog.
 - Keep motion tied to interaction and respect reduced motion.

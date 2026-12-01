@@ -112,6 +112,7 @@ export function AvailabilityGrid({
                     onClick={() =>
                       onChange ? onChange(index) : onInspect?.(index)
                     }
+                    aria-pressed={people && valid ? selected === index : undefined}
                     aria-label={`${dayLabel(date, true)}, ${timeLabel(config.startMinute + row * 30)} to ${timeLabel(config.startMinute + (row + 1) * 30)} Eastern: ${!valid ? "Unavailable because clocks change." : slots ? levelNames[level] + ". Tap to change." : `${count} free, ${maybe} if needed, ${(people?.length ?? 0) - count - maybe} busy. Show people.`}`}
                   >
                     {!valid ? (

@@ -45,7 +45,12 @@ export function CalendarDialog({
   }
 
   return (
-    <dialog ref={dialog} onClose={onClose} className="calendar-dialog">
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      aria-labelledby="calendar-title"
+      className="calendar-dialog"
+    >
       <button
         className="dialog-close"
         aria-label="Close calendar options"
@@ -56,7 +61,7 @@ export function CalendarDialog({
       <span className="picked-check">
         <Check size={28} />
       </span>
-      <h2>Share this time</h2>
+      <h2 id="calendar-title">Share this time</h2>
       <div className="picked-time">
         <b>{event.config.name}</b>
         <span>{dayLabel(picked.date, true)}</span>
@@ -65,21 +70,6 @@ export function CalendarDialog({
         </strong>
       </div>
       <div className="calendar-options">
-        {notice && (
-          <p role="status" className="calendar-copy-note">
-            {notice.text}
-          </p>
-        )}
-        {manualCopy && (
-          <label>
-            Copy this message
-            <textarea
-              readOnly
-              value={manualCopy}
-              onFocus={(e) => e.target.select()}
-            />
-          </label>
-        )}
         <button
           className="button primary full"
           onClick={() => download(picked)}
@@ -115,6 +105,19 @@ export function CalendarDialog({
           <MessageCircle size={18} />
           Copy group chat message
         </button>
+        <p role="status" className="calendar-copy-note">
+          {notice?.text}
+        </p>
+        {manualCopy && (
+          <label>
+            Copy this message
+            <textarea
+              readOnly
+              value={manualCopy}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+        )}
       </div>
     </dialog>
   );

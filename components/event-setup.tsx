@@ -7,10 +7,12 @@ export function EventSetup({
   setConfig,
   busy,
   create,
+  error,
 }: {
   config: EventDraft;
   setConfig: Dispatch<SetStateAction<EventDraft>>;
   busy: string;
+  error?: string;
   create: (e: FormEvent, example?: boolean) => Promise<void>;
 }) {
   const inputTimes = Array.from({ length: 49 }, (_, i) => i * 30);
@@ -19,7 +21,6 @@ export function EventSetup({
     <div className="home-layout">
       <div className="setup-intro">
         <h1 id="create-title">Create an event</h1>
-        <p>Offer the same meeting time on the days you choose.</p>
       </div>
       <form
         className="create-panel"
@@ -30,6 +31,7 @@ export function EventSetup({
         <input
           id="event-name"
           required
+          placeholder="e.g. Thursday study group"
           maxLength={100}
           value={config.name}
           onChange={(e) => setConfig({ ...config, name: e.target.value })}
@@ -102,19 +104,34 @@ export function EventSetup({
           </div>
         </div>
         <div className="create-actions">
-          <button type="submit" className="button primary" disabled={!!busy}>
+          <button
+            type="submit"
+            className="button primary"
+            disabled={!!busy}
+            aria-describedby={busy ? "create-message" : undefined}
+          >
             <Plus size={18} />
-            {busy === "Creating" ? "Creating event…" : "Create event"}
+            Create event
           </button>
           <button
             type="button"
             className="button outline"
             onClick={(e) => void create(e, true)}
             disabled={!!busy}
+            aria-describedby={busy ? "create-message" : undefined}
           >
             Try example
           </button>
         </div>
+        {(busy || error) && (
+          <p
+            id="create-message"
+            className="action-message"
+            role={error ? "alert" : "status"}
+          >
+            {error || "Creating your event…"}
+          </p>
+        )}
       </form>
       <aside className="setup-preview" aria-label="Event preview">
         <h2>{config.name.trim() || "Your event"}</h2>

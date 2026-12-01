@@ -37,7 +37,7 @@ export function GroupResults({
   return (
     <section id="results-panel" role="tabpanel" aria-labelledby="results-tab">
       <div className="results-title">
-        <h2>Best times</h2>
+        <h2 id="best-times" tabIndex={-1}>Best times</h2>
         <span className="duration-pill">
           {event.config.duration} min · Eastern Time
         </span>
@@ -81,8 +81,10 @@ export function GroupResults({
           </h3>
           <p>
             {event.people.length
-              ? "No full meeting window fits the must-haves. Ask the group to revisit their availability, or adjust who must attend."
-              : "Add your availability, then send the link to your group."}
+              ? event.organizer
+                ? "Ask the group to update their times, or change who is required below."
+                : "Update any times you can make and ask your group to do the same."
+              : "Add your times and share the invite link. The best times will appear here as people respond."}
           </p>
           <button className="button primary" onClick={onAddAvailability}>
             Add your availability
@@ -95,10 +97,24 @@ export function GroupResults({
             <div>
               <h2>Group availability</h2>
             </div>
-            <button className="refresh" disabled={!!busy} onClick={onRefresh}>
-              {busy === "Refreshing" ? "Refreshing…" : "Refresh"}
+            <button
+              className="refresh"
+              disabled={!!busy}
+              aria-describedby={busy ? "results-update" : undefined}
+              onClick={onRefresh}
+            >
+              Refresh
             </button>
           </div>
+          <p id="results-update" className="results-update" role="status">
+            {busy === "Refreshing"
+              ? "Refreshing results…"
+              : busy === "Updating"
+                ? "Updating who’s required…"
+                : busy
+                  ? "Wait for the current action to finish."
+                  : ""}
+          </p>
           <div className="heat-legend">
             <span>Fewer</span>
             <i />
@@ -178,23 +194,31 @@ export function GroupResults({
                     {person.name}
                     {person.id === event.mine && <small> (you)</small>}
                   </b>
-                  {person.starred && <span>Required</span>}
+                  {person.starred && (
+                    <span>Required</span>
+                  )}
                 </div>
-                <button
-                  className={`star-button ${person.starred ? "starred" : ""}`}
-                  disabled={!event.organizer || !!busy}
-                  aria-label={`${person.starred ? "Remove" : "Make"} ${person.name} ${person.starred ? "as a" : "a"} must-have`}
-                  aria-pressed={person.starred}
-                  onClick={() => onToggleStar(person)}
-                >
-                  <Star
-                    size={21}
-                    fill={person.starred ? "currentColor" : "none"}
-                  />
-                </button>
+                {event.organizer && (
+                  <button
+                    className={`star-button ${person.starred ? "starred" : ""}`}
+                    disabled={!!busy}
+                    aria-describedby={busy ? "results-update" : undefined}
+                    aria-label={`Require ${person.name}`}
+                    aria-pressed={person.starred}
+                    onClick={() => onToggleStar(person)}
+                  >
+                    <Star
+                      size={21}
+                      fill={person.starred ? "currentColor" : "none"}
+                    />
+                  </button>
+                )}
               </div>
             ))}
           </div>
+          {!event.people.length && (
+            <p className="muted">Names will appear as people save their times.</p>
+          )}
           <button className="button outline full" onClick={onInvite}>
             <Copy size={16} />
             Copy invite link

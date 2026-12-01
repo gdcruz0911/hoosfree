@@ -7,6 +7,7 @@ export function AvailabilityEditor({
   event,
   draft,
   busy,
+  nameError,
   micSupported,
   listening,
   inputRef,
@@ -28,6 +29,7 @@ export function AvailabilityEditor({
     saved: boolean;
   };
   busy: string;
+  nameError: boolean;
   micSupported: boolean;
   listening: boolean;
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -39,6 +41,17 @@ export function AvailabilityEditor({
   onSave: () => Promise<void>;
 }) {
   const { name, text, slots, summary, warnings, dirty, saved } = draft;
+  const fillMessage = !event.aiReady
+    ? "Auto-fill is unavailable. Tap the grid to choose your times."
+    : listening
+      ? "Stop recording to fill your grid."
+      : busy === "Reading schedule"
+        ? "Reading your schedule…"
+        : busy
+          ? "Wait for the current action to finish."
+          : !text.trim()
+            ? "Describe when you’re free to fill the grid."
+            : "";
   return (
     <section
       id="availability-panel"
@@ -54,8 +67,18 @@ export function AvailabilityEditor({
           maxLength={40}
           value={name}
           autoComplete="given-name"
+          aria-invalid={nameError || undefined}
+          aria-describedby={nameError ? "name-error" : undefined}
+          placeholder="e.g. Jordan"
           onChange={(e) => onNameChange(e.target.value)}
         />
+        <div className="name-feedback">
+          {nameError && (
+            <p id="name-error" role="alert">
+              Enter your name, then save again.
+            </p>
+          )}
+        </div>
         <label htmlFor="schedule-text">When are you free?</label>
         <div className="text-box">
           <textarea
@@ -88,18 +111,15 @@ export function AvailabilityEditor({
         <button
           className="button primary full"
           onClick={onParse}
-          disabled={!!busy || listening}
+          aria-describedby={fillMessage ? "fill-message" : undefined}
+          disabled={!!fillMessage}
         >
           <Sparkles size={18} />
-          {busy === "Reading schedule"
-            ? "Reading your schedule…"
-            : "Fill my grid"}
+          Fill my grid
         </button>
-        {!event.aiReady && (
-          <p className="connection-note">
-            Automatic fill is unavailable. Choose your times in the grid.
-          </p>
-        )}
+        <p id="fill-message" className="fill-message" role="status">
+          {fillMessage}
+        </p>
         <p className="privacy-note">
           Anyone with the event link can see saved names and times.
         </p>
@@ -110,6 +130,34 @@ export function AvailabilityEditor({
           Select a time to change its status.
         </p>
         <Legend />
+        <AvailabilityGrid
+          config={event.config}
+          slots={slots}
+          disabled={!!busy}
+          onChange={onSlotChange}
+        />
+        <div className="review-footer">
+          <span id="save-message" role="status">
+            {busy
+              ? busy === "Saving"
+                ? "Saving your availability…"
+                : "Wait for the current action to finish."
+              : dirty || saved
+                ? <>
+                    <CheckCheck size={17} aria-hidden="true" />
+                    {dirty ? "Unsaved changes" : "Saved"}
+                  </>
+                : null}
+          </span>
+          <button
+            className="button primary"
+            onClick={onSave}
+            disabled={!!busy}
+            aria-describedby={busy ? "save-message" : undefined}
+          >
+            Save availability
+          </button>
+        </div>
         {summary && (
           <div className="interpretation">
             <Sparkles size={16} />
@@ -123,23 +171,6 @@ export function AvailabilityEditor({
             ))}
           </div>
         )}
-        <AvailabilityGrid
-          config={event.config}
-          slots={slots}
-          disabled={!!busy}
-          onChange={onSlotChange}
-        />
-        <div className="review-footer">
-          {(dirty || saved) && (
-            <span>
-              <CheckCheck size={17} />
-              {dirty ? "Unsaved changes" : "Saved"}
-            </span>
-          )}
-          <button className="button primary" onClick={onSave} disabled={!!busy}>
-            {busy === "Saving" ? "Saving…" : "Save availability"}
-          </button>
-        </div>
       </div>
     </section>
   );
