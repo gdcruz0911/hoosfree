@@ -25,7 +25,7 @@ import {
   dayLabel,
   slotCount,
   timeLabel,
-  type EventConfig,
+  type EventDraft,
   type GroupEvent,
   type Level,
   type Pick,
@@ -37,13 +37,12 @@ import { AvailabilityEditor } from "@/components/availability-editor";
 import { GroupResults } from "@/components/group-results";
 import { CalendarDialog } from "@/components/calendar-dialog";
 
-const defaultConfig: EventConfig = {
+const defaultConfig: EventDraft = {
   name: "Study group, finals week",
   startDate: "2026-12-07",
   endDate: "2026-12-11",
-  startMinute: 1020,
-  endMinute: 1320,
-  duration: 60,
+  startMinute: 1140,
+  endMinute: 1200,
 };
 const makeToken = () => crypto.randomUUID() + crypto.randomUUID();
 
@@ -72,7 +71,7 @@ export default function Scheduler({
   initialView: string;
 }) {
   const router = useRouter();
-  const [config, setConfig] = useState<EventConfig>(defaultConfig);
+  const [config, setConfig] = useState<EventDraft>(defaultConfig);
   const [event, setEvent] = useState<GroupEvent | null>(null);
   const [tab, setTab] = useState<"availability" | "results">(
     initialView === "results" ? "results" : "availability",

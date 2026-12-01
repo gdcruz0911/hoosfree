@@ -36,7 +36,9 @@ Live semantic evaluations have not passed until `npm run test:ai` has been run w
 
 ## Behavior
 
-Events cover 1–14 dates with 30-minute slots and an adjustable meeting duration.
+New events offer the same Eastern Time interval on 1–14 dates, with 30-minute availability slots.
+The start and end times determine the meeting length.
+Previously created events retain their saved meeting length.
 Unmentioned slots are Busy, and uncertain availability is If needed.
 Users review and correct the grid before explicitly saving.
 Speech recognition is progressively enhanced using the browser API; the microphone is hidden when unsupported.

@@ -3,12 +3,14 @@ export { easternInstant, zone };
 
 export type Level = 0 | 1 | 2;
 export const levelNames = ["Busy", "If needed", "Free"] as const;
-export type EventConfig = {
+export type EventDraft = {
   name: string;
   startDate: string;
   endDate: string;
   startMinute: number;
   endMinute: number;
+};
+export type EventConfig = EventDraft & {
   duration: number;
 };
 export type Person = {

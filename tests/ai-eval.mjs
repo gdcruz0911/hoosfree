@@ -6,7 +6,6 @@ const config = {
   endDate: "2026-12-11",
   startMinute: 1020,
   endMinute: 1320,
-  duration: 60,
 };
 async function post(path, data) {
   const response = await fetch(base + path, {

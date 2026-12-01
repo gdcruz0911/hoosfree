@@ -6,7 +6,6 @@ const config = {
   endDate: "2026-12-11",
   startMinute: 1020,
   endMinute: 1320,
-  duration: 60,
 };
 async function request(path, body, headers = {}) {
   const response = await fetch(base + path, {
@@ -34,9 +33,15 @@ assert.equal(
   400,
 );
 const created = await request("/api/events", { config });
-assert.equal(created.status, 201);
+assert.equal(
+  created.status,
+  201,
+  "Create an event using only start and end times.",
+);
 const path = `/api/events/${created.data.id}`;
-assert.equal((await request(path)).data.people.length, 0);
+const newEvent = (await request(path)).data;
+assert.equal(newEvent.people.length, 0);
+assert.equal(newEvent.config.duration, 300, "5–10 PM is a five-hour meeting.");
 const editToken = crypto.randomUUID() + crypto.randomUUID();
 const submission = { name: "Jordan", slots: Array(50).fill(2), editToken };
 const saves = await Promise.all([

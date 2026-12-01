@@ -112,11 +112,13 @@ Visual observations describe the captured pages, and the type descriptions refer
 
 - Use the header for the Hoos Free wordmark and one new-event action.
 - Use an action or object as the page heading, such as “Create an event,” “Review availability,” or “Best times.”
-- Keep Georgia for the wordmark and use the system sans-serif for controls, headings, and schedules.
-- Use UVA navy `#232D4B` for structure and primary actions, UVA orange `#E57200` for selection and focus, white `#FFFFFF` for working surfaces, and cool gray `#F4F6FA` for the page.
+- Use Georgia for the wordmark, page title, and meeting time previews.
+- Use the system sans-serif for controls, section headings, and schedule grids.
+- Use UVA navy `#232D4B` for primary actions and the schedule preview, UVA orange `#E57200` for accents and focus, white `#FFFFFF` for working surfaces, and warm paper `#F8F5EF` for the page.
 - Keep availability colors semantic and pair them with symbols or readable labels.
 - Use a common 8px spacing rhythm and fluid gutters.
-- On desktop, use two columns when work benefits from comparison: event form with its example, schedule input with its grid, and the group grid with participants.
+- On desktop, use two columns when work benefits from comparison: event form with its live preview, schedule input with its grid, and the group grid with participants.
+- On setup, show the selected start and end time together with their calculated length in the preview.
 - On phones, let the main action come first and keep horizontal scrolling inside the schedule grid.
 - Preserve 44px touch targets and keep the keyboard focus ring visible within scrolling regions.
 - Show one Eastern Time label per view where possible, and keep input examples, privacy information, and error messages only where they affect a decision.
@@ -129,7 +131,7 @@ Visual observations describe the captured pages, and the type descriptions refer
 
 | Screen | Desktop | Phone |
 | --- | --- | --- |
-| Create event | Form and example side by side, with the first field near the top | Form first with a directly reachable example action |
+| Create event | Title and live time preview beside a white form with an orange top rule | Title, form and example action, then the live preview |
 | Your availability | Schedule input and review grid aligned side by side | Schedule input before the review grid and save action |
 | Group results | Recommended times in one row when space allows, with the group grid and people below | Recommendations stack before the grid |
 | Calendar options | Centered dialog with the selected time and direct export actions | Same dialog with contained scrolling and large controls |

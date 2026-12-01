@@ -18,7 +18,6 @@ export const configSchema = z
     endDate: date,
     startMinute: z.number().int().min(0).max(1410).multipleOf(30),
     endMinute: z.number().int().min(30).max(1440).multipleOf(30),
-    duration: z.number().int().min(30).max(240).multipleOf(30),
   })
   .refine(
     (c) =>
@@ -27,9 +26,14 @@ export const configSchema = z
     "Choose between 1 and 14 days.",
   )
   .refine(
-    (c) =>
-      c.endMinute > c.startMinute && c.duration <= c.endMinute - c.startMinute,
-    "The daily window must fit the meeting.",
+    (c) => c.endMinute > c.startMinute,
+    "End time must be after start time.",
+  )
+  .transform(
+    (c): EventConfig => ({
+      ...c,
+      duration: c.endMinute - c.startMinute,
+    }),
   );
 
 export const interpretationSchema = z.object({

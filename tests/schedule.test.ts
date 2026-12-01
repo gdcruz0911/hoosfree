@@ -38,10 +38,7 @@ assert.equal(
   configSchema.safeParse({ ...config, endDate: "2026-12-24" }).success,
   false,
 );
-assert.equal(
-  configSchema.safeParse({ ...config, duration: 330 }).success,
-  false,
-);
+assert.equal(configSchema.parse({ ...config, duration: 60 }).duration, 300);
 assert.equal(
   configSchema.safeParse({ ...config, endMinute: 1020 }).success,
   false,
