@@ -1,6 +1,7 @@
 "use client";
 import type { Dispatch, SetStateAction, FormEvent } from "react";
-import { Check, CheckCheck, Clock3, Plus, Sparkles, Users } from "lucide-react";
+import { Check, Plus } from "lucide-react";
+import { Legend } from "./schedule-grid";
 import { timeLabel, type EventConfig } from "@/lib/schedule";
 export function EventSetup({
   config,
@@ -16,76 +17,11 @@ export function EventSetup({
   const inputTimes = Array.from({ length: 49 }, (_, i) => i * 30);
   return (
     <div className="home-layout">
-      <section className="home-intro">
-        <span className="uva-tag">Made for UVA</span>
-        <h1>
-          Text it your schedule.
-          <br />
-          It finds the time.
-        </h1>
-        <p className="intro-copy">
-          Study group, club meeting, or a plan that finally leaves the group
-          chat. Find your overlap without the back-and-forth.
-        </p>
-        <div className="conversation">
-          <div className="chat-bubble">
-            “Free after 6 except Tuesday.
-            <br />
-            Maybe Friday?”
-          </div>
-          <div className="chat-result">
-            <span className="spark-icon">
-              <Sparkles size={20} />
-            </span>
-            <div>
-              <b>Got it. Here’s your week.</b>
-              <span>You get the final say on every slot.</span>
-            </div>
-          </div>
-          <div className="mini-week" aria-hidden="true">
-            {["M", "T", "W", "T", "F"].map((day, d) => (
-              <div key={d}>
-                <span>{day}</span>
-                {[0, 1, 2, 3].map((t) => (
-                  <i
-                    key={t}
-                    className={
-                      d === 1 || t === 0
-                        ? "level-0"
-                        : d === 4
-                          ? "level-1"
-                          : "level-2"
-                    }
-                  >
-                    {d !== 1 &&
-                      t !== 0 &&
-                      (d === 4 ? "~" : <Check size={15} />)}
-                  </i>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="home-benefits">
-          <span>
-            <Users size={18} />
-            No accounts
-          </span>
-          <span>
-            <CheckCheck size={18} />
-            Always review first
-          </span>
-          <span>
-            <Clock3 size={18} />
-            All times Eastern
-          </span>
-        </div>
-      </section>
       <section className="create-panel">
-        <h2>Get your group together.</h2>
-        <p className="muted">Start an event. Share one link. Find your time.</p>
+        <h1>Create an event</h1>
+        <p className="setup-purpose">Find a time your group can meet.</p>
         <form onSubmit={create}>
-          <label htmlFor="event-name">What’s the plan?</label>
+          <label htmlFor="event-name">Event name</label>
           <input
             id="event-name"
             required
@@ -122,7 +58,7 @@ export function EventSetup({
           </div>
           <div className="field-row">
             <div>
-              <label htmlFor="start-time">No earlier than</label>
+              <label htmlFor="start-time">Start time (ET)</label>
               <select
                 id="start-time"
                 value={config.startMinute}
@@ -141,7 +77,7 @@ export function EventSetup({
               </select>
             </div>
             <div>
-              <label htmlFor="end-time">No later than</label>
+              <label htmlFor="end-time">End time (ET)</label>
               <select
                 id="end-time"
                 value={config.endMinute}
@@ -160,7 +96,7 @@ export function EventSetup({
               </select>
             </div>
           </div>
-          <label htmlFor="duration">How long do you need?</label>
+          <label htmlFor="duration">Meeting length</label>
           <select
             id="duration"
             value={config.duration}
@@ -176,34 +112,55 @@ export function EventSetup({
               </option>
             ))}
           </select>
-          <p className="form-note">
-            <Clock3 size={15} />
-            Eastern Time · Up to 14 days · 30-minute slots
-          </p>
-          <button
-            type="submit"
-            className="button primary full"
-            disabled={!!busy}
-          >
-            <Plus size={18} />
-            {busy === "Creating"
-              ? "Creating event…"
-              : "Create event & get link"}
-          </button>
+          <div className="create-actions">
+            <button type="submit" className="button primary" disabled={!!busy}>
+              <Plus size={18} />
+              {busy === "Creating" ? "Creating event…" : "Create event"}
+            </button>
+            <button
+              type="button"
+              className="button outline"
+              onClick={(e) => void create(e, true)}
+              disabled={!!busy}
+            >
+              Try example
+            </button>
+          </div>
         </form>
-        <div className="example-option">
-          <span>Want to see it in action?</span>
-          <button
-            type="button"
-            disabled={!!busy}
-            onClick={(e) => {
-              void create(e, true);
-            }}
-          >
-            Explore an example
-          </button>
-        </div>
       </section>
+      <aside className="setup-example" aria-label="Example availability">
+        <h2>Study group, finals week</h2>
+        <blockquote>“Free after 6 except Tuesday. Maybe Friday?”</blockquote>
+        <div className="mini-week" aria-hidden="true">
+          <div className="mini-times">
+            <span>ET</span>
+            {[17, 18, 19, 20, 21].map((hour) => (
+              <span key={hour}>{timeLabel(hour * 60)}</span>
+            ))}
+          </div>
+          {["Mon", "Tue", "Wed", "Thu", "Fri"].map((day, column) => (
+            <div key={day}>
+              <span>{day}</span>
+              {[0, 1, 2, 3, 4].map((row) => {
+                const level =
+                  column === 1 || row === 0 ? 0 : column === 4 ? 1 : 2;
+                return (
+                  <i className={"level-" + level} key={row}>
+                    {level === 2 ? (
+                      <Check size={16} />
+                    ) : level === 1 ? (
+                      "~"
+                    ) : (
+                      "·"
+                    )}
+                  </i>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        <Legend />
+      </aside>
     </div>
   );
 }

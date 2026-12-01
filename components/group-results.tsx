@@ -37,15 +37,9 @@ export function GroupResults({
   return (
     <section id="results-panel" role="tabpanel" aria-labelledby="results-tab">
       <div className="results-title">
-        <div>
-          <h2>The best times to get together.</h2>
-          <p className="muted">
-            Every must-have can attend. More Free comes first, then fewer If
-            needed.
-          </p>
-        </div>
+        <h2>Best times</h2>
         <span className="duration-pill">
-          {event.config.duration} min meeting
+          {event.config.duration} min · Eastern Time
         </span>
       </div>
       {picks.length ? (
@@ -56,22 +50,17 @@ export function GroupResults({
               key={pick.date + pick.start}
             >
               <div className="pick-top">
-                <span>
-                  {index === 0 ? (
-                    <>
-                      <Sparkles size={16} />
-                      Best fit
-                    </>
-                  ) : (
-                    `Another good option`
-                  )}
-                </span>
                 <span>{dayLabel(pick.date, true)}</span>
+                {index === 0 && (
+                  <span className="best-label">
+                    <Sparkles size={16} />
+                    Best fit
+                  </span>
+                )}
               </div>
               <h3>
                 {timeLabel(pick.start)}–{timeLabel(pick.end)}
               </h3>
-              <span className="eastern-label">Eastern Time</span>
               <p>{pickReason(pick, event.people)}</p>
               <button
                 className={`button ${index === 0 ? "orange" : "outline"}`}
@@ -104,10 +93,7 @@ export function GroupResults({
         <section className="heatmap-panel">
           <div className="section-heading">
             <div>
-              <h2>The whole picture.</h2>
-              <p className="muted">
-                Darker means more people can make it. Tap for names.
-              </p>
+              <h2>Group availability</h2>
             </div>
             <button className="refresh" disabled={!!busy} onClick={onRefresh}>
               {busy === "Refreshing" ? "Refreshing…" : "Refresh"}
@@ -117,7 +103,7 @@ export function GroupResults({
             <span>Fewer</span>
             <i />
             <span>More available</span>
-            <span className="heat-note">Numbers = Free</span>
+            <span className="heat-note">Select a time for names</span>
           </div>
           <AvailabilityGrid
             config={event.config}
@@ -178,11 +164,9 @@ export function GroupResults({
             </h2>
             <Users size={20} />
           </div>
-          <p className="muted">
-            {event.organizer
-              ? "Star anyone who has to be there."
-              : "Stars mark people who have to be there."}
-          </p>
+          {event.organizer && (
+            <p className="muted">Star anyone who needs to attend.</p>
+          )}
           <div className="person-list">
             {event.people.map((person, index) => (
               <div className="person" key={person.id}>
@@ -194,7 +178,7 @@ export function GroupResults({
                     {person.name}
                     {person.id === event.mine && <small> (you)</small>}
                   </b>
-                  <span>{person.starred ? "Must-have" : "Responded"}</span>
+                  {person.starred && <span>Required</span>}
                 </div>
                 <button
                   className={`star-button ${person.starred ? "starred" : ""}`}
@@ -211,13 +195,9 @@ export function GroupResults({
               </div>
             ))}
           </div>
-          <p className="must-have-note">
-            <Star size={16} />
-            Picks only include times when every must-have is Free or If needed.
-          </p>
           <button className="button outline full" onClick={onInvite}>
             <Copy size={16} />
-            Invite more Hoos
+            Copy invite link
           </button>
         </aside>
       </div>

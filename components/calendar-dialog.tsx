@@ -56,8 +56,7 @@ export function CalendarDialog({
       <span className="picked-check">
         <Check size={28} />
       </span>
-      <h2>It’s a plan.</h2>
-      <p className="muted">Add it to your calendar and let the group know.</p>
+      <h2>Share this time</h2>
       <div className="picked-time">
         <b>{event.config.name}</b>
         <span>{dayLabel(picked.date, true)}</span>
@@ -117,9 +116,6 @@ export function CalendarDialog({
           Copy group chat message
         </button>
       </div>
-      <p className="calendar-hint">
-        Sharing a time doesn’t change anyone’s availability.
-      </p>
     </dialog>
   );
 }

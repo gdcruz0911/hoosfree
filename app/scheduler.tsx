@@ -15,7 +15,6 @@ import {
   Copy,
   Plus,
   Sparkles,
-  Star,
   Users,
   X,
   Clock3,
@@ -102,7 +101,6 @@ export default function Scheduler({
   );
   const [picked, setPicked] = useState<Pick | null>(null);
   const [manualCopy, setManualCopy] = useState<string | null>(null);
-  const [showOrganizer, setShowOrganizer] = useState(false);
   const organizerToken = useRef(""),
     editToken = useRef("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -298,17 +296,12 @@ export default function Scheduler({
           </span>
           Hoos Free<span className="brand-question">?</span>
         </NextLink>
-        <span className="header-note">Less planning. More showing up.</span>
         <NextLink className="new-event" href="/">
           <Plus size={18} />
           <span>New event</span>
         </NextLink>
       </header>
       <main>
-        <p className="explainer">
-          A group scheduler for Hoos. Describe when you’re free, check your
-          grid, and find a time together.
-        </p>
         {notice && !picked && (
           <div
             role={notice.error ? "alert" : "status"}
@@ -326,21 +319,14 @@ export default function Scheduler({
         {loading ? (
           <div className="loading-panel">
             <CalendarDays className="pulse" size={36} />
-            <h1>Getting the group together…</h1>
+            <h1>Loading event…</h1>
           </div>
         ) : event ? (
           <>
             <div className="event-heading">
               <div>
-                <div className="event-kicker">
-                  <span className="uva-tag">Made for UVA</span>
-                  {example && (
-                    <span className="sample-tag">
-                      Example with sample responses
-                    </span>
-                  )}
-                </div>
                 <h1>{event.config.name}</h1>
+                {example && <span className="sample-tag">Example event</span>}
                 <div className="event-meta">
                   <span>
                     <CalendarDays size={16} />
@@ -368,32 +354,21 @@ export default function Scheduler({
               </button>
             </div>
             {event.organizer && (
-              <div className="organizer-strip">
-                <span>
-                  <Star size={16} /> You’re the organizer. Star must-have people
-                  in results.
-                </span>
-                <button onClick={() => setShowOrganizer(!showOrganizer)}>
-                  {showOrganizer ? "Hide private link" : "Your organizer link"}
-                </button>
-                {showOrganizer && (
-                  <div className="organizer-link">
-                    <p>
-                      Keep this private. It lets you manage must-haves from
-                      another device.
-                    </p>
-                    <button
-                      className="button outline"
-                      onClick={() =>
-                        copy(`${shareURL}#organizer=${organizerToken.current}`)
-                      }
-                    >
-                      <Copy size={16} />
-                      Copy private organizer link
-                    </button>
-                  </div>
-                )}
-              </div>
+              <details className="organizer-strip">
+                <summary>Private organizer link</summary>
+                <div className="organizer-link">
+                  <p>Keep this link private. It controls who is required.</p>
+                  <button
+                    className="button outline"
+                    onClick={() =>
+                      copy(shareURL + "#organizer=" + organizerToken.current)
+                    }
+                  >
+                    <Copy size={16} />
+                    Copy private link
+                  </button>
+                </div>
+              </details>
             )}
             <div className="tabs" role="tablist" aria-label="Event views">
               <button
@@ -497,11 +472,6 @@ export default function Scheduler({
             create={create}
           />
         )}
-        <footer>
-          <span className="footer-brand">Hoos Free?</span>
-          <span>Text it your schedule. It finds the time.</span>
-          <span>Built for the group chat.</span>
-        </footer>
       </main>
       {picked && event && (
         <CalendarDialog

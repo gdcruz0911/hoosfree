@@ -5,6 +5,8 @@ Text it your schedule. It finds the time.
 A phone-first group scheduler for UVA students, built on the Sites Vinext starter with a Cloudflare Worker and shared D1 database.
 No accounts are required when the Site audience is public.
 
+See [DESIGN.md](DESIGN.md) for scheduling references and shared interface rules.
+
 ## Run locally
 
 Use Node 22.13 or later.

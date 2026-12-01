@@ -1,6 +1,6 @@
 "use client";
 import type { RefObject } from "react";
-import { CheckCheck, MessageCircle, Mic, MicOff, Sparkles } from "lucide-react";
+import { CheckCheck, Mic, MicOff, Sparkles } from "lucide-react";
 import type { GroupEvent, Level } from "@/lib/schedule";
 import { AvailabilityGrid, Legend } from "./schedule-grid";
 export function AvailabilityEditor({
@@ -47,23 +47,16 @@ export function AvailabilityEditor({
       className="join-layout"
     >
       <div className="describe-panel">
-        <div className="section-label">
-          <span className="step">1</span>
-          <h2>Say when you’re free.</h2>
-        </div>
-        <p className="muted">
-          A sentence is all it takes. We’ll turn it into time slots.
-        </p>
+        <h2>Add your availability</h2>
         <label htmlFor="your-name">Your name</label>
         <input
           id="your-name"
           maxLength={40}
           value={name}
           autoComplete="given-name"
-          placeholder="What should the group call you?"
           onChange={(e) => onNameChange(e.target.value)}
         />
-        <label htmlFor="schedule-text">When can you make it?</label>
+        <label htmlFor="schedule-text">When are you free?</label>
         <div className="text-box">
           <textarea
             ref={inputRef}
@@ -75,13 +68,9 @@ export function AvailabilityEditor({
             placeholder="Free after 6 except Tuesday. Maybe Friday, I could make it work."
             onChange={(e) => onTextChange(e.target.value)}
           />
-          <div className="text-tools">
-            <span>
-              {listening
-                ? "Listening… tap to stop"
-                : "Use everyday words. We get it."}
-            </span>
-            {micSupported && (
+          {micSupported && (
+            <div className="text-tools">
+              {listening && <span role="status">Listening…</span>}
               <button
                 type="button"
                 className={`mic ${listening ? "listening" : ""}`}
@@ -93,8 +82,8 @@ export function AvailabilityEditor({
               >
                 {listening ? <MicOff size={20} /> : <Mic size={20} />}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         <button
           className="button primary full"
@@ -108,32 +97,18 @@ export function AvailabilityEditor({
         </button>
         {!event.aiReady && (
           <p className="connection-note">
-            AI is awaiting its server connection. For now, tap the grid to add
-            your availability.
+            Automatic fill is unavailable. Choose your times in the grid.
           </p>
         )}
-        <div className="phrase-tip">
-          <MessageCircle size={20} />
-          <div>
-            <b>“Maybe” has a place, too.</b>
-            <p>
-              We mark it <strong>If needed</strong> so the group knows you have
-              some flexibility.
-            </p>
-          </div>
-        </div>
         <p className="privacy-note">
-          No account needed. Everyone with the event link can see names and
-          saved availability. AI reads your text only when you tap “Fill my
-          grid.”
+          Anyone with the event link can see saved names and times.
         </p>
       </div>
       <div className="review-panel">
-        <div className="section-label">
-          <span className="step">2</span>
-          <h2>Check it. Make it yours.</h2>
-        </div>
-        <p className="muted">Tap any slot to cycle: Busy, Free, If needed.</p>
+        <h2>Review availability</h2>
+        <p className="muted grid-instruction">
+          Select a time to change its status.
+        </p>
         <Legend />
         {summary && (
           <div className="interpretation">
@@ -143,7 +118,6 @@ export function AvailabilityEditor({
         )}
         {warnings.length > 0 && (
           <div className="parse-warnings">
-            <b>A quick check:</b>
             {warnings.map((warning, i) => (
               <p key={i}>{warning}</p>
             ))}
@@ -156,20 +130,14 @@ export function AvailabilityEditor({
           onChange={onSlotChange}
         />
         <div className="review-footer">
-          <span>
-            <CheckCheck size={17} />
-            {dirty
-              ? "Changes not saved yet"
-              : saved
-                ? "Your saved availability"
-                : "Unmentioned times start as Busy"}
-          </span>
+          {(dirty || saved) && (
+            <span>
+              <CheckCheck size={17} />
+              {dirty ? "Unsaved changes" : "Saved"}
+            </span>
+          )}
           <button className="button primary" onClick={onSave} disabled={!!busy}>
-            {busy === "Saving"
-              ? "Saving…"
-              : saved && !dirty
-                ? "Save again"
-                : "Save availability"}
+            {busy === "Saving" ? "Saving…" : "Save availability"}
           </button>
         </div>
       </div>
